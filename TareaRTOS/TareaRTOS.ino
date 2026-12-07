@@ -88,7 +88,7 @@ void redLedControllerTask(void *pvParameters)
   for (;;) {
     incrementar(&RedLEDProfiler);
     digitalWrite(RED, !digitalRead(RED));
-    vTaskDelay(pdMS_TO_TICKS(RED_MS));   // Convierte los 200 ms a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
+    vTaskDelay(pdMS_TO_TICKS(RED_MS));    // Convierte los 200 ms a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
   }
 }
 
@@ -108,7 +108,7 @@ void blueLedControllerTask(void *pvParameters)
       // Continúa en este bloque cuando el AMARILLO llama a vTaskResume(blue_Handle).
     }
 
-    vTaskDelay(pdMS_TO_TICKS(BLUE_MS));
+    vTaskDelay(pdMS_TO_TICKS(BLUE_MS));   // Convierte los 300 ms a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
   }
 }
 
@@ -131,7 +131,7 @@ void yellowLedControllerTask(void *pvParameters)
       }
     }
 
-    vTaskDelay(pdMS_TO_TICKS(YELLOW_MS));
+    vTaskDelay(pdMS_TO_TICKS(YELLOW_MS));   // Convierte los 500 ms a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
   }
 }
 
@@ -143,7 +143,7 @@ void monitorTask(void *pvParameters)
   uint32_t prevR = 0, prevA = 0, prevZ = 0;
 
   for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(T_REPORTE_MS));
+    vTaskDelay(pdMS_TO_TICKS(T_REPORTE_MS)); // Convierte los 1 s a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
 
     uint32_t r = leerContador(&RedLEDProfiler);
     uint32_t a = leerContador(&YellowLEDProfiler);
