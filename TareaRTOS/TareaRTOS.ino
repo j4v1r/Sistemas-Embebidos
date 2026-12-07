@@ -1,23 +1,25 @@
 /*
- * Sketch 11 - Configuraciones_xTaskCreate
+ * TareaRTOS - Configuraciones_xTaskCreate
  * Arduino UNO + Arduino_FreeRTOS (feilipu) 11.1.0-3
  *
- * Objetivo: probar DISTINTAS configuraciones de xTaskCreate() (pila, prioridad,
+ * Objetivo: Probar distintas configuraciones de xTaskCreate() (pila, prioridad,
  * handle y valor de retorno) y comprobar su efecto en las tareas.
  *
- *  Tarea     Pila  Prioridad  Handle    Periodo   Qué se prueba
- *  --------  ----  ---------  --------  --------  ------------------------------------
- *  ROJO      128   1          red_H     200 ms    configuración base
- *  AZUL      128   1          blue_H    300 ms    handle guardado: otra tarea lo reanuda
- *  AMARILLO  128   2          NULL      500 ms    prioridad mayor y handle NULL
- *  MONITOR   192   3          mon_H     1 s       más pila (imprime) y más prioridad
- *  GRANDE    4000  1          NULL      -         pila imposible: xTaskCreate falla
- *
- * - El AZUL, tras VECES_ANTES_SUSPENDER ejecuciones, se suspende a sí mismo.
- * - El AMARILLO, mientras el azul está suspendido, cuenta sus ejecuciones y al
- *   llegar a VECES_ANTES_REANUDAR reanuda al azul con vTaskResume(blue_Handle).
- *   (Para reanudar necesita el handle del AZUL, no el suyo: por eso puede ir NULL.)
- * - Monitor: cada segundo imprime las ejecuciones por segundo, las prioridades
+ *  Tarea     Pila  Prioridad  Handle       Periodo   Efecto sobre la tarea
+ *  --------  ----  ---------  -----------  --------  ----------------------------------------------------------------------------------------------------------------------------
+ *  ROJO      128   1          red_Handle   200 ms    Configuración base: Se ejecuta cada 200 ms y su handle se guarda en red_Handle.
+ *  AZUL      128   1          blue_Handle  300 ms    Handle guardado: Se suspende a sí mismo y es reanudado por otra tarea (AMARILLO) a través de su Handler (blue_Handle).
+ *  AMARILLO  128   2          NULL         500 ms    Prioridad mayor y 'handle' NULL: Reanuda la tarea AZUL usando vTaskResume(blue_Handle), pero nadie puede reanudarla a ella.
+ *  MONITOR   192   3          mon_Handle   1 s       Más pila y más prioridad (imprime por Serial): Se ejecuta cada segundo y muestra las ejecuciones por segundo de cada tarea, sus prioridades y el estado del azul.
+ *  GRANDE    4000  1          NULL         -         Pila imposible: xTaskCreate falla.
+ * 
+ * Comportamiento esperado:
+ * - ROJO: Parpadea cada 200 ms, prioridad 1, handle guardado.
+ * - AZUL: Tras VECES_ANTES_SUSPENDER número de ejecuciones, se suspende a sí mismo.
+ * - AMARILLO: Mientras AZUL está suspendido, cuenta sus ejecuciones y al
+ *   llegar a VECES_ANTES_REANUDAR reanuda AZUL con vTaskResume(blue_Handle).
+ *   (Para reanudar necesita el handle de AZUL, no el suyo, por lo que puede ser NULL.)
+ * - Monitor: Cada segundo imprime las ejecuciones por segundo, las prioridades
  *   (consultadas con uxTaskPriorityGet) y el estado del azul.
  *
  * Resultado esperado (Monitor Serie a 9600 baudios):
@@ -34,34 +36,34 @@
 #define YELLOW 7
 #define BLUE   8
 
-#define WORKER_STACK           128   // bytes (port AVR). Las tareas de LED no usan Serial
-#define MONITOR_STACK          192   // el monitor imprime: necesita más pila
-#define GRANDE_STACK           4000  // no cabe en la RAM del UNO: prueba del fallo
-#define RED_MS                 200   // medio periodo de parpadeo de cada LED
+#define WORKER_STACK           128   // bytes (port AVR).
+#define MONITOR_STACK          192   // El monitor imprime, por lo que necesita más pila
+#define GRANDE_STACK           4000  // No cabe en la RAM del UNO, prueba el fallo de xTaskCreate()
+#define RED_MS                 200   // Medio periodo de parpadeo de cada LED
 #define BLUE_MS                300
 #define YELLOW_MS              500
-#define T_REPORTE_MS           1000  // periodo del monitor
-#define VECES_ANTES_SUSPENDER  10    // ejecuciones del azul antes de suspenderse (~3 s)
-#define VECES_ANTES_REANUDAR   4     // ejecuciones del amarillo con el azul suspendido (~2 s)
+#define T_REPORTE_MS           1000  // Periodo del monitor
+#define VECES_ANTES_SUSPENDER  10    // Ejecuciones de AZUL antes de suspenderse (10 x 300ms ~ 3 s)
+#define VECES_ANTES_REANUDAR   4     // Ejecuciones de AMARILLO con AZUL suspendido (4 x 500ms ~ 2 s)
 
-#define PROBAR_FALLO           0     // pon 1 para probar el xTaskCreate que falla
-                                     // (si la placa se congela, vuelve a 0)
+#define PROBAR_FALLO           0     // Cambiar a 1 para probar el fallo de xTaskCreate
+                                     // (si la placa se congela, volver a 0)
 
-// Profilers: cuántas veces se ha ejecutado el ciclo de cada tarea.
+// Profilers: Variables que almacenan cuántas veces se ha ejecutado el ciclo de cada tarea.
 volatile uint32_t RedLEDProfiler    = 0;
 volatile uint32_t YellowLEDProfiler = 0;
 volatile uint32_t BlueLEDProfiler   = 0;
-volatile uint32_t Reanudaciones     = 0;   // cuántas veces el amarillo reanudó al azul
+volatile uint32_t Reanudaciones     = 0;   // Número de veces que AMARILLO reanudó a AZUL
 
-// Estado del azul: lo pone en true el azul y en false el amarillo.
+// Estado de AZUL: Coloca en true AZUL y en false AMARILLO.
 volatile bool azulSuspendido = false;
 
 TaskHandle_t red_Handle     = NULL;
 TaskHandle_t blue_Handle    = NULL;
 TaskHandle_t monitor_Handle = NULL;
-// El amarillo se crea con handle NULL: nadie lo administra desde fuera.
+// AMARILLO se crea con handle = NULL, por lo que nadie puede administrarlo desde afuera.
 
-// Lectura atómica de un contador de 32 bits (el AVR es de 8 bits).
+// Lectura de un contador de 32 bits.
 static uint32_t leerContador(volatile uint32_t *c)
 {
   taskENTER_CRITICAL();
@@ -90,7 +92,7 @@ void redLedControllerTask(void *pvParameters)
 void blueLedControllerTask(void *pvParameters)
 {
   (void) pvParameters;
-  uint8_t corridas = 0;   // ejecuciones desde la última reanudación
+  uint8_t corridas = 0;   // Número de ejecuciones desde la última reanudación
 
   for (;;) {
     incrementar(&BlueLEDProfiler);
@@ -98,9 +100,9 @@ void blueLedControllerTask(void *pvParameters)
 
     if (++corridas >= VECES_ANTES_SUSPENDER) {
       corridas = 0;
-      azulSuspendido = true;   // ANTES de suspenderse: después ya no se ejecuta nada
-      vTaskSuspend(NULL);      // el azul se suspende a sí mismo...
-      // ...y continúa AQUÍ cuando el amarillo llama a vTaskResume(blue_Handle).
+      azulSuspendido = true;   // Antes de suspenderse - Después de reanudarse, AMARILLO lo pondrá en false
+      vTaskSuspend(NULL);      // AZUL se suspende a sí mismo
+      // Continúa en este bloque cuando el AMARILLO llama a vTaskResume(blue_Handle).
     }
 
     vTaskDelay(pdMS_TO_TICKS(BLUE_MS));
@@ -110,7 +112,7 @@ void blueLedControllerTask(void *pvParameters)
 void yellowLedControllerTask(void *pvParameters)
 {
   (void) pvParameters;
-  uint8_t espera = 0;     // ejecuciones del amarillo con el azul suspendido
+  uint8_t espera = 0;     // Número de ejecuciones de AMARILLO con AZUL suspendido
 
   for (;;) {
     incrementar(&YellowLEDProfiler);
@@ -121,7 +123,8 @@ void yellowLedControllerTask(void *pvParameters)
         espera = 0;
         azulSuspendido = false;
         incrementar(&Reanudaciones);
-        vTaskResume(blue_Handle);   // el amarillo reanuda al azul
+        vTaskResume(blue_Handle);   // AMARILLO reanuda a AZUL usando su handle (blue_Handle)
+                                    // después de VECES_ANTES_REANUDAR ejecuciones con AZUL suspendido.
       }
     }
 
@@ -129,7 +132,8 @@ void yellowLedControllerTask(void *pvParameters)
   }
 }
 
-// Monitor: la única tarea que usa Serial, así los mensajes no se mezclan.
+// Monitor: Única tarea que usa Serial para que los mensajes no se mezclen. 
+// Lee los contadores de las otras tareas y los imprime cada segundo.
 void monitorTask(void *pvParameters)
 {
   (void) pvParameters;
@@ -181,29 +185,29 @@ void setup()
   pinMode(BLUE, OUTPUT);
 
   // xTaskCreate devuelve pdPASS (1) si crea la tarea. Se imprime el valor.
-  Serial.print(F("ROJO     -> "));
+
+  Serial.print(F("ROJO     -> "));   // Prioridad=1 y handle=red_Handle
   Serial.println((int) xTaskCreate(redLedControllerTask, "RED", WORKER_STACK, NULL, 1, &red_Handle));
 
-  Serial.print(F("AZUL     -> "));
+  Serial.print(F("AZUL     -> "));   // Prioridad=1 y handle=blue_Handle
   Serial.println((int) xTaskCreate(blueLedControllerTask, "BLUE", WORKER_STACK, NULL, 1, &blue_Handle));
 
-  Serial.print(F("AMARILLO -> "));   // prioridad 2 y handle NULL
+  Serial.print(F("AMARILLO -> "));   // Prioridad=2 y handle=NULL
   Serial.println((int) xTaskCreate(yellowLedControllerTask, "YELLOW", WORKER_STACK, NULL, 2, NULL));
 
-  Serial.print(F("MONITOR  -> "));   // pila 192 y prioridad 3
+  Serial.print(F("MONITOR  -> "));   // Prioridad=3, handle=monitor_Handle y Pila=192 (para imprimir)
   Serial.println((int) xTaskCreate(monitorTask, "MONITOR", MONITOR_STACK, NULL, 3, &monitor_Handle));
 
 #if PROBAR_FALLO
-  Serial.print(F("GRANDE   -> "));   // pila imposible: devuelve -1
+  Serial.print(F("GRANDE   -> "));   // Pila demasiado grande: Devuelve -1
   Serial.println((int) xTaskCreate(redLedControllerTask, "BIG", GRANDE_STACK, NULL, 1, NULL));
 #endif
 
-  Serial.println(F("Sketch 11: configuraciones de xTaskCreate (1 = creada, -1 = sin memoria)."));
+  Serial.println(F("TareaRTOS: configuraciones de xTaskCreate (1 = creada, -1 = sin memoria)."));
   // El planificador arranca solo al terminar setup().
 }
 
 void loop()
 {
-  // Corre en la tarea Idle (prioridad 0). Recibe CPU porque todas las
-  // demás tareas pasan casi todo el tiempo bloqueadas.
+
 }

@@ -38,10 +38,9 @@ Cada LED: pin → resistencia → ánodo (pata larga); cátodo (pata corta) → 
 ```
 TareaRTOS/
 ├── README.md
-└── Sketch_11_Configuraciones_xTaskCreate/
-    ├── Sketch_11_Configuraciones_xTaskCreate.ino
-    ├── diagram.json      (circuito para Wokwi)
-    └── libraries.txt     (librería para Wokwi)
+├── TareaRTOS.ino
+├── diagram.json (circuito para Wokwi)
+└── libraries.txt (librería para Wokwi)
 ```
 
 La carpeta del sketch debe llamarse igual que el archivo `.ino`, o el Arduino IDE no lo abre correctamente. Los archivos `diagram.json` y `libraries.txt` solo los usa Wokwi; el Arduino IDE los ignora.
