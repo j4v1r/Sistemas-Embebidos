@@ -8,9 +8,12 @@
  *  Tarea     Pila  Prioridad  Handle       Periodo   Efecto sobre la tarea
  *  --------  ----  ---------  -----------  --------  ----------------------------------------------------------------------------------------------------------------------------
  *  ROJO      128   1          red_Handle   200 ms    Configuración base: Se ejecuta cada 200 ms y su handle se guarda en red_Handle.
- *  AZUL      128   1          blue_Handle  300 ms    Handle guardado: Se suspende a sí mismo y es reanudado por otra tarea (AMARILLO) a través de su Handler (blue_Handle).
- *  AMARILLO  128   2          NULL         500 ms    Prioridad mayor y 'handle' NULL: Reanuda la tarea AZUL usando vTaskResume(blue_Handle), pero nadie puede reanudarla a ella.
- *  MONITOR   192   3          mon_Handle   1 s       Más pila y más prioridad (imprime por Serial): Se ejecuta cada segundo y muestra las ejecuciones por segundo de cada tarea, sus prioridades y el estado del azul.
+ *  AZUL      128   1          blue_Handle  300 ms    Handle guardado: Se suspende a sí mismo y es reanudado por otra tarea (AMARILLO) a través 
+ *                                                    de su Handler (blue_Handle).
+ *  AMARILLO  128   2          NULL         500 ms    Prioridad mayor y 'handle' NULL: Reanuda la tarea AZUL usando vTaskResume(blue_Handle), 
+ *                                                    pero nadie puede reanudarla a ella.
+ *  MONITOR   192   3          mon_Handle   1 s       Más pila y más prioridad (imprime por Serial): Se ejecuta cada segundo y muestra las 
+ *                                                    ejecuciones por segundo de cada tarea, sus prioridades y el estado del azul.
  *  GRANDE    4000  1          NULL         -         Pila imposible: xTaskCreate falla.
  * 
  * Comportamiento esperado:
@@ -47,7 +50,7 @@
 #define VECES_ANTES_REANUDAR   4     // Ejecuciones de AMARILLO con AZUL suspendido (4 x 500ms ~ 2 s)
 
 #define PROBAR_FALLO           0     // Cambiar a 1 para probar el fallo de xTaskCreate
-                                     // (si la placa se congela, volver a 0)
+                                     // (si el Arduino se congela, volver a 0)
 
 // Profilers: Variables que almacenan cuántas veces se ha ejecutado el ciclo de cada tarea.
 volatile uint32_t RedLEDProfiler    = 0;
@@ -85,7 +88,7 @@ void redLedControllerTask(void *pvParameters)
   for (;;) {
     incrementar(&RedLEDProfiler);
     digitalWrite(RED, !digitalRead(RED));
-    vTaskDelay(pdMS_TO_TICKS(RED_MS));   // ms -> ticks (el tick dura ~15 ms)
+    vTaskDelay(pdMS_TO_TICKS(RED_MS));   // Convierte los 200 ms a ticks para vTaskDelay y bloquea la tarea durante ese tiempo.
   }
 }
 
@@ -148,9 +151,9 @@ void monitorTask(void *pvParameters)
     uint32_t n = leerContador(&Reanudaciones);
 
     // uxTaskPriorityGet() devuelve UBaseType_t, no int.
-    UBaseType_t prioRojo    = uxTaskPriorityGet(red_Handle);    // de otra tarea
-    UBaseType_t prioAzul    = uxTaskPriorityGet(blue_Handle);   // de otra tarea
-    UBaseType_t prioMonitor = uxTaskPriorityGet(NULL);          // la propia
+    UBaseType_t prioRojo    = uxTaskPriorityGet(red_Handle);    // Prioridad de otra tarea
+    UBaseType_t prioAzul    = uxTaskPriorityGet(blue_Handle);   // Prioridad de otra tarea
+    UBaseType_t prioMonitor = uxTaskPriorityGet(NULL);          // Prioridad de la propia tarea
 
     Serial.print(F("t="));
     Serial.print(millis() / 1000);
