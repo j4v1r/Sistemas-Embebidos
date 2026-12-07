@@ -164,7 +164,7 @@ El tick de FreeRTOS dura ~15 ms, así que los valores varían un poco.
 
 Cambia `#define PROBAR_FALLO 0` a `1`. Se intenta crear una tarea con pila de 4000 bytes y la salida muestra `GRANDE -> -1`. Si la placa se congela, vuelve a ponerlo en `0`.
 
-## Qué demuestra
+## Lo que se demuestra
 
 - **Pila:** El monitor necesita más porque imprime, una pila excesiva hace fallar la creación.
 - **Prioridad:** El monitor (con Prioridad=3) imprime puntualmente porque casi siempre está bloqueado.
@@ -172,13 +172,9 @@ Cambia `#define PROBAR_FALLO 0` a `1`. Se intenta crear una tarea con pila de 40
 - **Valor de retorno:** Crear una tarea puede fallar y conviene comprobarlo.
 - **Administración:** Suspender y reanudar tareas con sus handles.
 
-## Relación con las prácticas anteriores
-
-Usa los mismos elementos de los sketches 06–10: una función por tarea, profilers `volatile`, `incrementar()` y `leerContador()`, tarea Monitor con `Serial`, `vTaskSuspend(NULL)` / `vTaskResume()` y `uxTaskPriorityGet()`.
-
 ## Resultados
 
-_(Agrega aquí una captura del Monitor Serie y una foto o video del circuito.)_
+![alt text](sim_wokwi.png)
 
 ## Autor
 
