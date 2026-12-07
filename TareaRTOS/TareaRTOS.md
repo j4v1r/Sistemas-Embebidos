@@ -2,6 +2,8 @@
 
 Ejercicio propio con **FreeRTOS en Arduino UNO** para probar distintas configuraciones de `xTaskCreate` y administrar las tareas creadas (suspender, reanudar y consultar prioridades).
 
+Enlace al proyecto simulado en Wokwi: [https://wokwi.com/projects/482689761378316289](https://wokwi.com/projects/482689761378316289)
+
 ## Objetivo
 
 - Identificar las configuraciones de `xTaskCreate` que se prueban: pila, prioridad, handle, parámetro y valor de retorno.
@@ -21,7 +23,7 @@ Ejercicio propio con **FreeRTOS en Arduino UNO** para probar distintas configura
 - Librería **FreeRTOS** de Phillip Stevens (feilipu), versión 11.1.0-3 (`#include <Arduino_FreeRTOS.h>`)
 - Monitor Serie a **9600 baudios**
 
-**Alternativa sin hardware:** simulador online Wokwi (ver la sección "Ejecución en el simulador Wokwi").
+**Alternativa sin hardware:** simulador online Wokwi (ver la sección [Ejecución en el simulador Wokwi](#ejecución-en-el-simulador-wokwi)).
 
 ## Conexiones
 
@@ -43,7 +45,8 @@ TareaRTOS/
 └── libraries.txt (librería para Wokwi)
 ```
 
-La carpeta del sketch debe llamarse igual que el archivo `.ino`, o el Arduino IDE no lo abre correctamente. Los archivos `diagram.json` y `libraries.txt` solo los usa Wokwi; el Arduino IDE los ignora.
+La carpeta del sketch debe llamarse igual que el archivo `.ino`, de lo contrario el Arduino IDE no lo abre correctamente.
+Los archivos `diagram.json` y `libraries.txt` solo son usados por Wokwi, Arduino IDE los ignora.
 
 ## Cómo ejecutarlo en la placa
 
@@ -57,10 +60,10 @@ La carpeta del sketch debe llamarse igual que el archivo `.ino`, o el Arduino ID
 
 El proyecto incluye los archivos de configuración para simularlo sin hardware:
 
-| Archivo | Para qué sirve |
-|---|---|
-| `diagram.json` | Define el circuito: Arduino UNO, 3 LEDs y 3 resistencias de 220 Ω en los pines 6, 7 y 8 |
-| `libraries.txt` | Indica a Wokwi que instale la librería FreeRTOS |
+|     Archivo     |                                         Para qué sirve                                  |
+|-----------------|-----------------------------------------------------------------------------------------|
+| `diagram.json`  | Define el circuito: Arduino UNO, 3 LEDs y 3 resistencias de 220 Ω en los pines 6, 7 y 8 |
+| `libraries.txt` | Indica a Wokwi que instale la librería FreeRTOS                                         |
 
 **Pasos**
 
@@ -112,9 +115,9 @@ Si Wokwi no encuentra la librería, prueba con `FreeRTOS@11.1.0-3`.
 
 **Notas**
 
-- Los tiempos pueden variar respecto a una placa real, porque Wokwi a veces simula más lento que el tiempo real.
+- Los tiempos pueden variar respecto a una placa real debido a que Wokwi a veces simula más lento que el tiempo real.
 - Deja `PROBAR_FALLO` en `0` al empezar. Con `1`, la simulación puede quedarse parada al fallar la memoria.
-- Enlace al proyecto en Wokwi: _(pega aquí el enlace cuando guardes tu proyecto con **Save**)_
+- Enlace al proyecto en Wokwi: [https://wokwi.com/projects/482689761378316289](https://wokwi.com/projects/482689761378316289)
 
 ## Configuraciones de xTaskCreate que se prueban
 
@@ -134,9 +137,9 @@ El parámetro es `NULL` en todas las tareas, igual que en las prácticas anterio
 
 ## Funcionamiento
 
-- **Rojo:** cambia su LED, cuenta su ejecución y se bloquea con `vTaskDelay`.
-- **Azul:** igual que el rojo, pero tras 10 ejecuciones se suspende a sí mismo con `vTaskSuspend(NULL)`.
-- **Amarillo:** mientras el azul está suspendido, cuenta sus ejecuciones; al llegar a 4 lo reanuda con `vTaskResume(blue_Handle)`.
+- **ROJO:** Cambia su LED, cuenta su ejecución y se bloquea con `vTaskDelay`.
+- **AZUL:** Igual que ROJO, pero tras 10 ejecuciones se suspende a sí mismo con `vTaskSuspend(NULL)`.
+- **AMARILLO:** Mientras AZUL está suspendido comienza a contar sus ejecuciones, al llegar a 4 lo reanuda con `vTaskResume(blue_Handle)`.
 - **Monitor:** única tarea que usa `Serial`. Cada segundo imprime las ejecuciones por segundo de cada tarea, las prioridades (`uxTaskPriorityGet`), el estado del azul y el número de reanudaciones.
 - **loop():** corre en la tarea Idle (prioridad 0).
 
@@ -149,7 +152,7 @@ ROJO     -> 1
 AZUL     -> 1
 AMARILLO -> 1
 MONITOR  -> 1
-Sketch 11: configuraciones de xTaskCreate (1 = creada, -1 = sin memoria).
+TareaRTOS: configuraciones de xTaskCreate (1 = creada, -1 = sin memoria).
 t=1 s | ejec/s  Rojo: 5  Azul: 3  Amarillo: 2 | prio R/Z/Mon: 1/1/3 | azul: activo | reanudaciones: 0
 ...
 t=4 s | ejec/s  Rojo: 5  Azul: 0  Amarillo: 2 | prio R/Z/Mon: 1/1/3 | azul: SUSPENDIDO | reanudaciones: 0
@@ -163,11 +166,11 @@ Cambia `#define PROBAR_FALLO 0` a `1`. Se intenta crear una tarea con pila de 40
 
 ## Qué demuestra
 
-- **Pila:** el monitor necesita más porque imprime; una pila excesiva hace fallar la creación.
-- **Prioridad:** el monitor (3) imprime puntualmente porque casi siempre está bloqueado.
-- **Handle:** el azul lo necesita para ser reanudado; el amarillo usa `NULL` y no se puede administrar desde fuera.
-- **Valor de retorno:** crear una tarea puede fallar y conviene comprobarlo.
-- **Administración:** suspender y reanudar tareas con sus handles.
+- **Pila:** El monitor necesita más porque imprime, una pila excesiva hace fallar la creación.
+- **Prioridad:** El monitor (con Prioridad=3) imprime puntualmente porque casi siempre está bloqueado.
+- **Handle:** AZUL lo necesita para ser reanudado, AMARILLO usa `NULL` y no se puede administrar desde fuera.
+- **Valor de retorno:** Crear una tarea puede fallar y conviene comprobarlo.
+- **Administración:** Suspender y reanudar tareas con sus handles.
 
 ## Relación con las prácticas anteriores
 
@@ -179,4 +182,4 @@ _(Agrega aquí una captura del Monitor Serie y una foto o video del circuito.)_
 
 ## Autor
 
-Alejandro
+Colunga Aguilar Javier Alejandro
