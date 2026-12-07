@@ -140,7 +140,7 @@ El parámetro es `NULL` en todas las tareas, igual que en las prácticas anterio
 - **ROJO:** Cambia su LED, cuenta su ejecución y se bloquea con `vTaskDelay`.
 - **AZUL:** Igual que ROJO, pero tras 10 ejecuciones se suspende a sí mismo con `vTaskSuspend(NULL)`.
 - **AMARILLO:** Mientras AZUL está suspendido comienza a contar sus ejecuciones, al llegar a 4 lo reanuda con `vTaskResume(blue_Handle)`.
-- **Monitor:** única tarea que usa `Serial`. Cada segundo imprime las ejecuciones por segundo de cada tarea, las prioridades (`uxTaskPriorityGet`), el estado del azul y el número de reanudaciones.
+- **MONITOR:** Única tarea que usa `Serial`. Cada segundo imprime las ejecuciones por segundo de cada tarea, las prioridades (`uxTaskPriorityGet`), el estado del azul y el número de reanudaciones.
 - **loop():** corre en la tarea Idle (prioridad 0).
 
 Los contadores de 32 bits se leen y escriben dentro de `taskENTER_CRITICAL()` / `taskEXIT_CRITICAL()` porque el AVR es de 8 bits.
