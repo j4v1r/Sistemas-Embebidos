@@ -125,13 +125,13 @@ Si Wokwi no encuentra la librería, prueba con `FreeRTOS@11.1.0-3`.
 xTaskCreate(función, "nombre", pila, parámetro, prioridad, &handle)
 ```
 
-| Tarea | Pila (bytes) | Prioridad | Handle | Periodo | Qué se prueba |
+| Tarea | Pila (bytes) | Prioridad | Handle | Periodo | Efecto en la tarea a probar |
 |---|---|---|---|---|---|
-| ROJO | 128 | 1 | `red_Handle` | 200 ms | Configuración base |
-| AZUL | 128 | 1 | `blue_Handle` | 300 ms | Handle guardado: otra tarea lo reanuda |
-| AMARILLO | 128 | 2 | `NULL` | 500 ms | Prioridad mayor y handle `NULL` |
-| MONITOR | 192 | 3 | `monitor_Handle` | 1 s | Más pila (imprime) y más prioridad |
-| GRANDE (opcional) | 4000 | 1 | `NULL` | – | Pila imposible: `xTaskCreate` devuelve -1 |
+| ROJO | 128 | 1 | `red_Handle` | 200 ms | Configuración base: Se ejecuta cada 200 ms y su handle se guarda en `red_Handle`. |
+| AZUL | 128 | 1 | `blue_Handle` | 300 ms | Handle guardado: Se suspende a sí mismo y es reanudado por otra tarea (AMARILLO) a través de su Handler `(blue_Handle)`. |
+| AMARILLO | 128 | 2 | `NULL` | 500 ms | Prioridad mayor y 'handle' `NULL`: Reanuda la tarea AZUL usando `vTaskResume(blue_Handle)`, pero nadie puede reanudarla a ella. |
+| MONITOR | 192 | 3 | `monitor_Handle` | 1 s | Más pila y más prioridad (imprime por Serial): Se ejecuta cada segundo y muestra las ejecuciones por segundo de cada tarea, sus prioridades y el estado del azul. |
+| GRANDE (opcional) | 4000 | 1 | `NULL` | – | Pila imposible: `xTaskCreate` falla. |
 
 El parámetro es `NULL` en todas las tareas, igual que en las prácticas anteriores.
 

@@ -5,8 +5,8 @@
  * Objetivo: Probar distintas configuraciones de xTaskCreate() (pila, prioridad,
  * handle y valor de retorno) y comprobar su efecto en las tareas.
  *
- *  Tarea     Pila  Prioridad  Handle       Periodo   Efecto sobre la tarea
- *  --------  ----  ---------  -----------  --------  ----------------------------------------------------------------------------------------------------------------------------
+ *  Tarea     Pila  Prioridad  Handle       Periodo   Efecto en la tarea a probar
+ *  --------  ----  ---------  -----------  --------  ------------------------------------------------------------------------------------------
  *  ROJO      128   1          red_Handle   200 ms    Configuración base: Se ejecuta cada 200 ms y su handle se guarda en red_Handle.
  *  AZUL      128   1          blue_Handle  300 ms    Handle guardado: Se suspende a sí mismo y es reanudado por otra tarea (AMARILLO) a través 
  *                                                    de su Handler (blue_Handle).
