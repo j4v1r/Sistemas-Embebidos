@@ -25,9 +25,9 @@ const int PIN_BTN    = 25;   // Botón de anulación manual (override)
 const int PIN_RELE   = 26;   // Salida al relé
 const int OLED_ADDR  = 0x3C;
 
-// Módulo relé de Wokwi: activo en LOW
-const int RELE_ON  = LOW;
-const int RELE_OFF = HIGH;
+// Módulo relé de Wokwi: activo en HIGH, inactivo en LOW
+const int RELE_ON  = HIGH;
+const int RELE_OFF = LOW;
 
 // ---------- Parámetros ----------
 #define SIMULAR_CT 1               // 1 = potenciómetro + senoidal simulada; 0 = SCT-013 real
@@ -48,16 +48,14 @@ struct Compartido {
   bool wifiOk = false, mqttOk = false;
   Estado estado = ACTIVO;
   int cmd = 0;                  // Comando remoto: 0 ninguno, 1 ON, 2 OFF, 3 AUTO
+  int btnEvt = 0;               // 0 ninguno, 1 corto, 2 largo
 };
 Compartido S;
 SemaphoreHandle_t mtx;
-volatile bool btnFlag = false;
 
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-
-void IRAM_ATTR isrBoton() { btnFlag = true; }
 
 // ---------- Medición: Irms sobre ventana de 200 ms a ~1 kHz ----------
 float leerIrms() {
@@ -130,17 +128,20 @@ void tareaControl(void*) {
     S.potencia = V_LINEA * I * FP;
     S.kwh += S.potencia * dt / 3.6e6f;        // W·s -> kWh
 
-    // Dentro de tareaControl, antes de la FSM:
-    static bool btnPrev = HIGH;               // Pull-up: reposo en HIGH
-    bool btnNow = digitalRead(PIN_BTN);
-    bool pulsado = (btnPrev == HIGH && btnNow == LOW) && (now - lastBtn > 300);
-    btnPrev = btnNow;
+    // Botón: primera pulsación entra en manual y alterna; segunda vuelve a automático
+    if (S.btnEvt) {
+        int evt = S.btnEvt;
+        S.btnEvt = 0;
 
-    if (pulsado) {
-        lastBtn = now;
-        Serial.println("Boton pulsado");
-        if (!S.manual) { S.manual = true; S.rele = !S.rele; }
-        else           { S.manual = false; S.estado = ACTIVO; lastActive = now; }
+        if (evt == 2) {                     // Larga: volver a automático
+            S.manual = false;
+            S.estado = ACTIVO;
+            lastActive = now;
+        } else if (evt == 1) {              // Corta: manual + alternar relé
+            S.manual = true;
+            S.rele = !S.rele;
+            S.estado = S.rele ? ACTIVO : CORTE;
+        }
     }
 
     // Comando remoto por MQTT
@@ -162,7 +163,7 @@ void tareaControl(void*) {
         }
 
         S.cmd = 0;
-        }
+    }
 
     // Máquina de estados automática (solo si no hay override)
     if (!S.manual) {
@@ -283,6 +284,40 @@ void tareaRed(void*) {
   }
 }
 
+void tareaBoton(void*) {
+  bool prev = digitalRead(PIN_BTN);   // Reposo: HIGH (pull-up)
+  bool presionado = false;
+  unsigned long tInicio = 0;
+
+  for (;;) {
+    bool actual = digitalRead(PIN_BTN);
+    unsigned long now = millis();
+
+    // Flanco de bajada: el botón se presionó
+    if (prev == HIGH && actual == LOW) {
+      presionado = true;
+      tInicio = now;
+    }
+
+    // Flanco de subida: el botón se soltó
+    if (prev == LOW && actual == HIGH && presionado) {
+      presionado = false;
+      unsigned long duracion = now - tInicio;
+
+      if (duracion >= 50) {                     // Antirrebote mínimo
+        int evt = (duracion >= 1500) ? 2 : 1;   // 2 = largo, 1 = corto
+        xSemaphoreTake(mtx, portMAX_DELAY);
+        S.btnEvt = evt;
+        xSemaphoreGive(mtx);
+        Serial.println(evt == 2 ? "Boton: pulsacion larga" : "Boton: pulsacion corta");
+      }
+    }
+
+    prev = actual;
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
 // ---------- Setup ----------
 void setup() {
   Serial.begin(115200);
@@ -291,7 +326,6 @@ void setup() {
   pinMode(PIN_BTN, INPUT_PULLUP);
   pinMode(PIN_RELE, OUTPUT);
   digitalWrite(PIN_RELE, RELE_ON);
-  attachInterrupt(digitalPinToInterrupt(PIN_BTN), isrBoton, FALLING);
 
   Wire.begin(21, 22);
   if (!oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
@@ -302,6 +336,7 @@ void setup() {
 
   mtx = xSemaphoreCreateMutex();
 
+  xTaskCreatePinnedToCore(tareaBoton, "boton", 2048, NULL, 3, NULL, 0);
   xTaskCreatePinnedToCore(tareaControl, "control", 8192, NULL, 2, NULL, 1);
   xTaskCreatePinnedToCore(tareaRed,     "red",     8192, NULL, 1, NULL, 0);
 }
