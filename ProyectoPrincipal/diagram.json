@@ -25,7 +25,7 @@
     [ "pir1:OUT", "esp:D27", "gold", [] ],
 
     [ "btn1:1.l", "esp:D25", "blue", [] ],
-    [ "btn1:1.r", "esp:GND.2", "black", [] ],
+    [ "btn1:2.l", "esp:GND.2", "black", [] ],
 
     [ "oled1:GND", "esp:GND.1", "black", [] ],
     [ "oled1:VCC", "esp:3V3", "red", [] ],
