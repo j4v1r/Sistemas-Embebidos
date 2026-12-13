@@ -133,35 +133,35 @@ void tareaControl(void*) {
         int evt = S.btnEvt;
         S.btnEvt = 0;
 
-        if (evt == 2) {                     // Larga: volver a automático
+        if (evt == 2) {                       // Larga: volver a automático
             S.manual = false;
-            S.estado = ACTIVO;
+            S.estado = S.rele ? ACTIVO : CORTE; // Conserva el estado actual del relé
             lastActive = now;
-        } else if (evt == 1) {              // Corta: manual + alternar relé
-            S.manual = true;
-            S.rele = !S.rele;
+        } else if (evt == 1) {                // Corta
+            if (!S.manual) {
+            S.manual = true;                  // Entra en manual SIN tocar el relé
+            } else {
+            S.rele = !S.rele;                 // En manual, alterna ON/OFF
+            }
             S.estado = S.rele ? ACTIVO : CORTE;
         }
     }
 
     // Comando remoto por MQTT
     if (S.cmd) {
-        if (S.cmd == 3) {
+        if (S.cmd == 3) {                     // AUTO: conserva el estado del relé
             S.manual = false;
-            S.estado = ACTIVO;
+            S.estado = S.rele ? ACTIVO : CORTE;
             lastActive = now;
-        }
-        else if (S.cmd == 1) {
+        } else if (S.cmd == 1) {              // ON
             S.manual = true;
             S.rele = true;
             S.estado = ACTIVO;
-        }
-        else if (S.cmd == 2) {
+        } else if (S.cmd == 2) {              // OFF
             S.manual = true;
             S.rele = false;
             S.estado = CORTE;
         }
-
         S.cmd = 0;
     }
 
